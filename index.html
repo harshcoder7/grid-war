@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grid War - Multi-Agent Self-Play Research Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ============================================================
+       HEADER
+       ============================================================ -->
+  <header id="app-header">
+    <div class="header-title">
+      <span class="header-icon" aria-hidden="true">&#x2694;&#xFE0F;</span>
+      <h1>GRID WAR</h1>
+      <span class="header-separator" aria-hidden="true">&bull;</span>
+      <span class="header-subtitle">Multi-Agent Self-Play Research Lab</span>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN LAYOUT (2-column grid)
+       ============================================================ -->
+  <main id="app-main">
+
+    <!-- --------------------------------------------------------
+         LEFT PANEL - Game Canvas
+         -------------------------------------------------------- -->
+    <section id="left-panel" aria-label="Game visualization">
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="500" height="500"></canvas>
+      </div>
+
+      <div id="canvas-legend">
+        <div class="legend-item">
+          <span class="legend-swatch swatch-blue"></span>
+          <span>Agent 1 (Blue)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch swatch-red"></span>
+          <span>Agent 2 (Red)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch swatch-wall"></span>
+          <span>Walls</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch swatch-territory-blue"></span>
+          <span>Blue Territory</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch swatch-territory-red"></span>
+          <span>Red Territory</span>
+        </div>
+      </div>
+
+      <div id="game-info">
+        <div class="info-row">
+          <span class="info-label">Turn</span>
+          <span class="info-value" id="info-turn">0</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Blue Territory</span>
+          <span class="info-value info-blue" id="info-blue-territory">0</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Red Territory</span>
+          <span class="info-value info-red" id="info-red-territory">0</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Status</span>
+          <span class="info-value" id="info-status">Idle</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------
+         RIGHT PANEL - Controls, Charts, Race
+         -------------------------------------------------------- -->
+    <section id="right-panel" aria-label="Training controls and metrics">
+
+      <!-- Controls ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <div class="panel-card" id="controls-card">
+        <div class="controls-row">
+          <span class="control-label">Algorithm</span>
+          <div id="algorithm-selector" class="pill-group" role="radiogroup" aria-label="Algorithm selection">
+            <button class="pill active" data-algo="fp" role="radio" aria-checked="true">FP</button>
+            <button class="pill" data-algo="rm" role="radio" aria-checked="false">RM</button>
+            <button class="pill" data-algo="cfr" role="radio" aria-checked="false">Linear CFR</button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <span class="control-label">Generation</span>
+          <span class="control-value mono" id="generation">0</span>
+        </div>
+
+        <div class="controls-row">
+          <span class="control-label">Speed</span>
+          <div class="speed-control">
+            <input type="range" id="speed" min="1" max="10" value="5"
+                   aria-label="Training speed">
+            <span class="control-value mono" id="speed-value">5</span>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <span class="control-label">Status</span>
+          <span class="status-indicator" id="status-indicator">
+            <span class="status-dot"></span>
+            <span id="status-text">Idle</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Charts ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <div class="panel-card" id="charts-card">
+
+        <div class="chart-block">
+          <div class="chart-header">
+            <span class="chart-title">EXPLOITABILITY</span>
+            <span class="chart-value trend-down" id="val-exploitability">--</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-exploitability"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-header">
+            <span class="chart-title">AVG vs LAST ITERATE</span>
+            <span class="chart-value" id="val-winrate">--</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-winrate"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-header">
+            <span class="chart-title">STRATEGY ENTROPY</span>
+            <span class="chart-value trend-up" id="val-entropy">--</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-entropy"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Algorithm Race ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <div class="panel-card" id="race-card">
+        <h3 class="card-heading">ALGORITHM RACE</h3>
+
+        <div class="race-row">
+          <span class="race-label">FP</span>
+          <div class="race-bar-track">
+            <div class="race-bar race-bar-fp" id="race-bar-fp" style="width: 0%;"></div>
+          </div>
+          <span class="race-value mono" id="race-val-fp">e=--</span>
+        </div>
+
+        <div class="race-row">
+          <span class="race-label">RM</span>
+          <div class="race-bar-track">
+            <div class="race-bar race-bar-rm" id="race-bar-rm" style="width: 0%;"></div>
+          </div>
+          <span class="race-value mono" id="race-val-rm">e=--</span>
+        </div>
+
+        <div class="race-row">
+          <span class="race-label">CFR</span>
+          <div class="race-bar-track">
+            <div class="race-bar race-bar-cfr" id="race-bar-cfr" style="width: 0%;"></div>
+          </div>
+          <span class="race-value mono" id="race-val-cfr">e=--</span>
+          <span class="race-best" id="race-best-marker"></span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ============================================================
+       BOTTOM TOOLBAR
+       ============================================================ -->
+  <footer id="toolbar">
+    <button class="toolbar-btn btn-train" id="btn-train" aria-label="Start training">
+      <span class="btn-icon" aria-hidden="true">&#x25B6;</span> TRAIN
+    </button>
+    <button class="toolbar-btn btn-pause" id="btn-pause" aria-label="Pause training">
+      <span class="btn-icon" aria-hidden="true">&#x23F8;</span> PAUSE
+    </button>
+    <button class="toolbar-btn btn-tests" id="btn-tests" aria-label="Run tests">
+      <span class="btn-icon" aria-hidden="true">&#x1F9EA;</span> TESTS
+    </button>
+    <button class="toolbar-btn btn-play" id="btn-play" aria-label="Play versus AI">
+      <span class="btn-icon" aria-hidden="true">&#x1F3AE;</span> PLAY AI
+    </button>
+    <button class="toolbar-btn btn-race" id="btn-race" aria-label="Run algorithm race">
+      <span class="btn-icon" aria-hidden="true">&#x1F4CA;</span> RACE
+    </button>
+  </footer>
+
+  <!-- ============================================================
+       HIDDEN PANELS (toggled by mode switches)
+       ============================================================ -->
+
+  <!-- Test Results -->
+  <div id="test-panel" class="overlay-panel" hidden>
+    <div class="overlay-inner">
+      <div class="overlay-header">
+        <h2>Test Results</h2>
+        <button class="overlay-close" id="test-panel-close" aria-label="Close test panel">&times;</button>
+      </div>
+      <div id="test-results-list" class="results-list">
+        <p class="results-placeholder">Run tests to see results here.</p>
+      </div>
+      <div class="overlay-footer">
+        <span class="mono" id="test-summary"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Human vs AI -->
+  <div id="human-panel" class="overlay-panel" hidden>
+    <div class="overlay-inner">
+      <div class="overlay-header">
+        <h2>Play vs AI</h2>
+        <button class="overlay-close" id="human-panel-close" aria-label="Close play panel">&times;</button>
+      </div>
+      <div id="human-instructions" class="instructions">
+        <p>You are <strong class="text-blue">Agent 1 (Blue)</strong>.</p>
+        <p>Click on the grid to place your move each turn.</p>
+        <ul>
+          <li><strong>Arrow keys</strong> or <strong>click</strong> to move your agent.</li>
+          <li><strong>Space</strong> to claim territory.</li>
+          <li>Outmaneuver the AI to control more territory.</li>
+        </ul>
+      </div>
+      <div id="human-status">
+        <span id="human-turn-label">Your turn</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Game Analysis -->
+  <div id="analysis-panel" class="overlay-panel" hidden>
+    <div class="overlay-inner">
+      <div class="overlay-header">
+        <h2>Post-Game Analysis</h2>
+        <button class="overlay-close" id="analysis-panel-close" aria-label="Close analysis panel">&times;</button>
+      </div>
+      <div id="analysis-content">
+        <div class="analysis-row">
+          <span class="analysis-label">Winner</span>
+          <span class="analysis-value" id="analysis-winner">--</span>
+        </div>
+        <div class="analysis-row">
+          <span class="analysis-label">Turns Played</span>
+          <span class="analysis-value mono" id="analysis-turns">--</span>
+        </div>
+        <div class="analysis-row">
+          <span class="analysis-label">Blue Territory</span>
+          <span class="analysis-value mono" id="analysis-blue">--</span>
+        </div>
+        <div class="analysis-row">
+          <span class="analysis-label">Red Territory</span>
+          <span class="analysis-value mono" id="analysis-red">--</span>
+        </div>
+        <div class="analysis-row">
+          <span class="analysis-label">AI Exploitability</span>
+          <span class="analysis-value mono" id="analysis-exploit">--</span>
+        </div>
+      </div>
+      <button class="toolbar-btn btn-train" id="analysis-play-again">Play Again</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCRIPTS
+       ============================================================ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="game-engine.js"></script>
+  <script src="algorithms.js"></script>
+  <script src="self-play.js"></script>
+  <script src="ui.js"></script>
+  <script src="human-vs-ai.js"></script>
+  <script src="tests.js"></script>
+
+</body>
+</html>
